@@ -1,0 +1,13 @@
+# Cryptographic Keys (NEVER COMMIT)
+*.pem
+*.key
+
+# Runtime Artifacts & Payloads
+*.bin
+*.sig
+aes_iv.txt
+decrypted_payload.txt
+
+# OS Generated Files
+.DS_Store
+Thumbs.db

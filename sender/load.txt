@@ -1,0 +1,5 @@
+[CRYPTOGRAPHIC_ARCHITECTURE_SUMMARY]
+* Encryption: Hybrid AES-256-CBC for bulk payload, wrapped in an RSA-4096 digital envelope.
+* Hashing: SHA-256 cryptographic mapping of the deployment manifest to ensure data integrity.
+* Signing: RSA-4096 asymmetric signature applied to the manifest hash to guarantee origin authenticity.
+* Decryption: Local RSA-4096 private key unwraps the session key post-authentication, followed by AES-256 payload deciphering.
