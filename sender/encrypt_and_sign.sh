@@ -1,8 +1,9 @@
 #!/bin/bash
 set -e #enforces strict error handling (kills the script if any command fails)
+umask 077 # enforces strict local read/write permissions (0600) for all generated files
 
 echo "==================================================="
-echo "    SECURE PAYLOAD DEPLOYMENT PIPELINE - SENDER"
+echo "   SECURE PAYLOAD DEPLOYMENT PIPELINE - SENDER"
 echo "==================================================="
 
 #file pointers
@@ -36,8 +37,10 @@ openssl pkeyutl -encrypt -pubin -inkey "$TRANSPORT_KEY" -in aes_key.txt -out rsa
 echo
 
 #Manifest and Signing
+echo "[*] Generating Anti-Replay Timestamp"
+date +%s > timestamp.txt
 echo "[*] Building the Manifest"
-cat aes_encrypted_load.bin rsa_encrypted_aes_key.bin aes_iv.txt > deployment_manifest.bin
+cat aes_encrypted_load.bin rsa_encrypted_aes_key.bin aes_iv.txt timestamp.txt > deployment_manifest.bin
 echo "[*] Signing the Manifest with Identity Private Key"
 openssl dgst -sha256 -sign "$SIGNING_KEY" -out deployment_signature.sig deployment_manifest.bin
 echo
@@ -49,10 +52,20 @@ shred -u deployment_manifest.bin
 echo
 
 echo "==================================================="
-echo "         SUCCESS: DEPLOYMENT PACKAGE READY"
+echo "        SUCCESS: DEPLOYMENT PACKAGE READY"
 echo "==================================================="
 
 # --- 7. OTA NETWORK SERVER ---
-echo "[*] Spinning up untrusted HTTP server on Port 8000"
-echo "	Waiting for Target Environment to pull files. Press Ctrl+C to stop after transfer."
-python3 -m http.server 8000
+echo "[*] Spinning up untrusted HTTP server on Port 8000."
+echo "    The server will self-terminate in 65 seconds to match the Anti-Replay window."
+echo
+
+set +e 
+timeout 65 python3 -m http.server 8000
+set -e
+
+# Automated execution cleanup (Runs when timeout hits or server closes)
+echo "[*] Deployment window closed. Purging transport artifacts..."
+rm -f aes_encrypted_load.bin rsa_encrypted_aes_key.bin aes_iv.txt timestamp.txt deployment_signature.sig
+
+echo "	Sender pipeline completely secured and terminated."
